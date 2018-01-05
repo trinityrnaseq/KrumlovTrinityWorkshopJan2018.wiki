@@ -20,11 +20,11 @@ After launching and connecting to your running instance of the AMI, change your 
 
         %  cd transcriptomics
 
-        %  cd KrumlovTrinityWorkshopJan2017
+        %  cd KrumlovTrinityWorkshopJan2018
 
->Yes, you could have just 'cd workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017', but here we're taking the slower scenic route. Feel free to look around and run 'ls' to see what other files or directories are there along the way and get a feel for where you are in the file system - which is particularly useful if you're new to unix.
+>Yes, you could have just 'cd workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018', but here we're taking the slower scenic route. Feel free to look around and run 'ls' to see what other files or directories are there along the way and get a feel for where you are in the file system - which is particularly useful if you're new to unix.
 
-This 'KrumlovTrinityWorkshopJan2017' will be the base working directory for all the exercises below. We'll create other subdirectories here and move back and forth to our various workspaces that we generate along the way.
+This 'KrumlovTrinityWorkshopJan2018' will be the base working directory for all the exercises below. We'll create other subdirectories here and move back and forth to our various workspaces that we generate along the way.
 
 
 ## Before We Begin
@@ -80,10 +80,9 @@ Finally, another set of files that you will find in the data include 'mini_sprot
 
 To generate a reference assembly that we can later use for analyzing differential expression, we'll combine the read data sets for the different conditions together into a single target for Trinity assembly. We do this by providing Trinity with a list of all the left and right fastq files to the --left and --right parameters as comma-delimited like so:
 
-       %   ${TRINITY_HOME}/Trinity --seqType fq  \
-               --left data/wt_SRR1582649_1.fastq,data/wt_SRR1582651_1.fastq,data/wt_SRR1582650_1.fastq,data/GSNO_SRR1582648_1.fastq,data/GSNO_SRR1582646_1.fastq,data/GSNO_SRR1582647_1.fastq \
-              --right data/wt_SRR1582649_2.fastq,data/wt_SRR1582651_2.fastq,data/wt_SRR1582650_2.fastq,data/GSNO_SRR1582648_2.fastq,data/GSNO_SRR1582646_2.fastq,data/GSNO_SRR1582647_2.fastq \
-              --CPU 2 --max_memory 2G --min_contig_length 150
+    %   ${TRINITY_HOME}/Trinity --seqType fq  --samples_file data/samples.txt \
+          --CPU 2 --max_memory 2G --min_contig_length 150
+
 
 >Note, if you see a message about not being able to identify the version of Java, please just ignore it.
 
@@ -209,7 +208,7 @@ Now, align the reads to the assembly:
 
     %   bowtie2 --local --no-unal -x trinity_out_dir/Trinity.fasta \
           -q -1 data/wt_SRR1582651_1.fastq -2 data/wt_SRR1582651_2.fastq \
-          | samtools view -Sb - | samtools sort -o - - > bowtie2.nameSorted.bam
+          | samtools view -Sb - | samtools sort -o - - > bowtie2.bam
 
 
 .
@@ -234,6 +233,30 @@ Now, align the reads to the assembly:
 
 Generally, in a high quality assembly, you would expect to see at least ~70% and at least ~70% of the reads to exist as proper pairs. Our tiny read set used here in this workshop does not provide us with a high quality assembly, as only ~30% of aligned reads are mapped as proper pairs - which is usually the sign of a fractured assembly. In this case, deeper sequencing and assembly of more reads would be expected to lead to major improvements here.
 
+
+
+### Using IGV to examine read support for assembled transcripts
+
+Every assembled transcript is only as valid as the reads that support it.  If you ever want to examine the read support for one of your favorite transcripts, you could do this using the IGV browser.
+
+Let's examine the above bowtie2 alignments to our Trinity transcripts using IGV. Before viewing the bam file, we must first index it using samtools:
+
+    % samtools index bowtie2.bam
+
+Then, you can launch IGV on these data like so:
+
+    % igv.sh -g trinity_out_dir/Trinity.fasta bowtie2.bam
+
+>Note, you could also launch IGV via clicking the icon on the desktop and then manually loading in the various input files via the menu, but that does take some time.  Launching it from the command line is rather straightforward and fast.
+
+Select different transcripts for viewing.  Since we only aligned one of our sets of reads, you may not find coverage across entire sequences.  We would need to align all the reads for a more comprehensive view.  We'll skip that for now.
+
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/igv_trans_view.png" width=450 />
+
+
+Take some time to familiarize yourself with IGV. Look at a few transcripts and consider the read support. View the reads as pairs to examine the paired-read linkages. (hint: cntrl-click, 'view as pairs').
+
+
 #### Assess number of full-length coding transcripts
 
 Another very useful metric in evaluating your assembly is to assess the number of fully reconstructed coding transcripts.  This can be done by performing a BLASTX search of your assembled transcript sequences to a high quality database of protein sequences, such as provided by [SWISSPROT](http://www.uniprot.org/).  Searching a large protein database using BLASTX can take a while - longer than we want during this workshop, so instead, we'll search the mini-version of SWISSPROT that comes installed in our data/ directory:
@@ -244,7 +267,29 @@ Another very useful metric in evaluating your assembly is to assess the number o
              -evalue 1e-20 -num_threads 2 -max_target_seqs 1 -outfmt 6
 
 
-The above blastx command will have generated an output file 'blastx.outfmt6', storing only the single best matching protein given the E-value threshold of 1e-20.  By running another script in the Trinity suite, we can compute the length representation of best matching SWISSPROT matches like so:
+The above blastx command will have generated an output file 'blastx.outfmt6', storing only the single best matching protein given the E-value threshold of 1e-20.
+
+Examine the formatting of the tab-delimited blast output file:
+
+    % head blastx.outfmt6 | column -t
+
+.
+
+    TRINITY_DN1_c0_g1_i1   YP010_YEAST  70.18  57   16  1  73   240   1    57   6e-24   83.2
+    TRINITY_DN10_c0_g1_i1  RL21A_YEAST  93.88  147  9   0  442  2     1    147  4e-100  283
+    TRINITY_DN11_c0_g1_i1  RS24B_YEAST  95.90  122  5   0  367  2     1    122  7e-69   202
+    TRINITY_DN14_c0_g1_i1  VATB_YEAST   96.49  57   2   0  3    173   430  486  2e-33   114
+    TRINITY_DN14_c0_g2_i1  VATB_YEAST   95.60  91   4   0  3    275   328  418  1e-56   179
+    TRINITY_DN15_c0_g1_i1  RS15_YEAST   80.39  51   9   1  18   170   1    50   9e-24   83.6
+    TRINITY_DN15_c0_g2_i1  RS15_YEAST   87.88  99   12  0  3    299   44   142  2e-61   182
+    TRINITY_DN16_c0_g1_i1  CISY1_YEAST  90.38  343  33  0  2    1030  136  478  0.0     640
+    TRINITY_DN16_c0_g2_i1  CISY1_YEAST  70.09  107  29  1  322  2     26   129  4e-46   151
+    TRINITY_DN18_c0_g1_i1  ALF_YEAST    88.14  59   7   0  2    178   268  326  6e-33   111
+
+
+Can you figure out which columns correspond to the Trinity transcript, it's matching database sequence, the percent identity, and the E-value for match significance?
+
+By running another script in the Trinity suite, we can compute the length representation of best matching SWISSPROT matches like so:
 
     % $TRINITY_HOME/util/analyze_blastPlus_topHit_coverage.pl \
            blastx.outfmt6 trinity_out_dir/Trinity.fasta \
@@ -274,177 +319,109 @@ We'll explore some additional metrics that are useful in assessing the assembly 
 
 ## Transcript expression quantitation using RSEM
 
-To estimate the expression levels of the Trinity-reconstructed transcripts, we use the strategy supported by the RSEM software involving read alignment followed by expectation maximization to assign reads according to maximum likelihood estimates. In essence, we first align the original rna-seq reads back against the Trinity transcripts, then run RSEM to estimate the number of rna-seq fragments that map to each contig.  Because the abundance of individual transcripts may significantly differ between samples, the reads from each sample (and each biological replicate) must be examined separately, obtaining sample-specific abundance values.
+To estimate transcript expression values, we'll use the salmon software.  We'll run salmon on each of the sample replicates as listed in our samples.txt file:
 
-We include a script to faciliate running of RSEM on Trinity transcript assemblies.  The script we execute below will run the Bowtie aligner to align reads to the Trinity transcripts, and RSEM will then evaluate those alignments to estimate expression values.  Again, we need to run this separately for each sample and biological replicate (ie. each pair of fastq files).
-
-Let's start with one of the GSNO treatment fastq pairs like so:
-
-     %  $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq \
-             --left data/GSNO_SRR1582648_1.fastq \
-             --right data/GSNO_SRR1582648_2.fastq  \
-             --transcripts trinity_out_dir/Trinity.fasta  \
-             --output_prefix GSNO_SRR1582648 \
-             --est_method RSEM  --aln_method bowtie \
-             --trinity_mode --prep_reference --coordsort_bam \
-             --output_dir GSNO_SRR1582648.RSEM
-
-The outputs generated from running the command above will exist in the GSNO_SRR1582648.RSEM/ directory, as we indicate with the --output_dir parameter above.
-
-The primary output generated by RSEM is the file containing the expression values for each of the transcripts.  Examine this file like so:
-
-     % head GSNO_SRR1582648.RSEM/GSNO_SRR1582648.isoforms.results | column -t
-
-and you should see the top of a tab-delimited file:
+    %  $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq  \
+        --samples_file data/samples.txt  --transcripts trinity_out_dir/Trinity.fasta \
+        --est_method salmon  --trinity_mode   --prep_reference  --output_dir salmon
 
 
+The above should have generated separate sets of outputs for each of the sample replicates.  Examine the new contents of your working directory:
 
-    transcript_id           gene_id              length  effective_length  expected_count  TPM      FPKM      IsoPct
-    TRINITY_DN0_c0_g1_i1    TRINITY_DN0_c0_g1    328     198.75            29.00           9093.16  43883.19  100.00
-    TRINITY_DN0_c0_g2_i1    TRINITY_DN0_c0_g2    329     199.75            0.00            0.10     0.48      100.00
-    TRINITY_DN100_c0_g1_i1  TRINITY_DN100_c0_g1  198     69.79             1.00            892.99   4309.53   100.00
-    TRINITY_DN101_c0_g1_i1  TRINITY_DN101_c0_g1  233     104.12            2.00            1197.08  5777.04   100.00
-    TRINITY_DN102_c0_g1_i1  TRINITY_DN102_c0_g1  198     69.79             0.00            0.00     0.00      0.00
-    TRINITY_DN103_c0_g1_i1  TRINITY_DN103_c0_g1  346     216.72            7.00            2012.95  9714.40   100.00
-    TRINITY_DN104_c0_g1_i1  TRINITY_DN104_c0_g1  264     134.91            1.00            461.94   2229.29   100.00
-    TRINITY_DN105_c0_g1_i1  TRINITY_DN105_c0_g1  540     410.62            19.00           2883.65  13916.35  100.00
-    TRINITY_DN106_c0_g1_i1  TRINITY_DN106_c0_g1  375     245.67            3.00            761.01   3672.58   100.00
-
-
-The key columns in the above RSEM output are the transcript identifier, the 'expected_count' corresponding to the number of RNA-Seq fragments predicted to be derived from that transcript, and the 'TPM' or 'FPKM' columns, which provide normalized expression values for the expression of that transcript in the sample.  
-
-The FPKM expression measurement normalizes read counts according to the length of transcripts from which they are derived (as longer transcripts generate more reads at the same expression level), and normalized according to sequencing depth.  The FPKM acronym stand for 'fragments per kilobase of cDNA per million fragments mapped'. 
-
-TPM 'transcripts per million' is generally the favored metric, as all TPM values should sum to 1 million, and TPM nicely reflects the relative molar concentration of that transcript in the sample. FPKM values, on the other hand, do not always sum to the same value, and do not have the similar property of inherrently representing a proportion within a sample, making comparisons between samples less straightforward.  TPM values can be easily computed from FPKM values like so:  TPMi = FPKMi / (sum all FPKM values) * 1 million.
-
-
-Note, a similar RSEM outputted gene expression file exists for the 'gene' level expression data. For example:
-
-    %  head GSNO_SRR1582648.RSEM/GSNO_SRR1582648.genes.results | column -t
+    % ls -ltr
 
 .
 
-    gene_id              transcript_id(s)        length  effective_length  expected_count  TPM      FPKM
-    TRINITY_DN0_c0_g1    TRINITY_DN0_c0_g1_i1    328.00  198.75            29.00           9093.16  43883.19
-    TRINITY_DN0_c0_g2    TRINITY_DN0_c0_g2_i1    329.00  199.75            0.00            0.10     0.48
-    TRINITY_DN100_c0_g1  TRINITY_DN100_c0_g1_i1  198.00  69.79             1.00            892.99   4309.53
-    TRINITY_DN101_c0_g1  TRINITY_DN101_c0_g1_i1  233.00  104.12            2.00            1197.08  5777.04
-    TRINITY_DN102_c0_g1  TRINITY_DN102_c0_g1_i1  198.00  69.79             0.00            0.00     0.00
-    TRINITY_DN103_c0_g1  TRINITY_DN103_c0_g1_i1  346.00  216.72            7.00            2012.95  9714.40
-    TRINITY_DN104_c0_g1  TRINITY_DN104_c0_g1_i1  264.00  134.91            1.00            461.94   2229.29
-    TRINITY_DN105_c0_g1  TRINITY_DN105_c0_g1_i1  540.00  410.62            19.00           2883.65  13916.35
-    TRINITY_DN106_c0_g1  TRINITY_DN106_c0_g1_i1  375.00  245.67            3.00            761.01   3672.58
+    ...
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:19 wt_SRR1582651
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:21 GSNO_SRR1582646
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:21 GSNO_SRR1582648
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:21 GSNO_SRR1582647
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:21 wt_SRR1582650
+    drwxr-xr-x   9 bhaas  1594166068     306 Jan  5 18:21 wt_SRR1582649
 
 
+Take a look at the contents of one of these salmon output directories:
 
-### Run RSEM on each of the remaining five pairs of samples.
+    %  ls -ltr wt_SRR1582651
 
-Running this on all the samples can be montonous, and with many more samples, advanced users would generally write a short script to fully automate this process.  We won't be scripting here, but instead just directly execute abundance estimation just as we did above but on the other five pairs of fastq files.  We'll examine the outputs of each in turn, as a sanity check and also just for fun.
+.
 
-
-Process fastq pair 2:
-
-     % $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq  \
-             --left data/GSNO_SRR1582646_1.fastq \
-             --right data/GSNO_SRR1582646_2.fastq \
-             --transcripts trinity_out_dir/Trinity.fasta \
-             --output_prefix GSNO_SRR1582646 \
-             --est_method RSEM  --aln_method bowtie \
-             --trinity_mode --prep_reference --coordsort_bam  \
-             --output_dir GSNO_SRR1582646.RSEM
+    drwxr-xr-x  3 bhaas  1594166068    102 Jan  5 18:19 logs
+    drwxr-xr-x  3 bhaas  1594166068    102 Jan  5 18:19 libParams
+    drwxr-xr-x  8 bhaas  1594166068    272 Jan  5 18:19 aux_info
+    -rw-r--r--  1 bhaas  1594166068  30752 Jan  5 18:21 quant.sf.genes
+    -rw-r--r--  1 bhaas  1594166068  30181 Jan  5 18:21 quant.sf
+    -rw-r--r--  1 bhaas  1594166068    631 Jan  5 18:21 lib_format_counts.json
+    -rw-r--r--  1 bhaas  1594166068    432 Jan  5 18:21 cmd_info.json
 
 
-Process fastq pair 3:
+Examine the contents of the 'quant.sf' file:
 
-     % $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq \
-        --left data/GSNO_SRR1582647_1.fastq \
-        --right data/GSNO_SRR1582647_2.fastq \
-        --transcripts trinity_out_dir/Trinity.fasta  \
-        --output_prefix GSNO_SRR1582647 \
-        --est_method RSEM --aln_method bowtie --trinity_mode \
-        --prep_reference --coordsort_bam  \
-        --output_dir GSNO_SRR1582647.RSEM
+    % head wt_SRR1582651/quant.sf | column -t
 
+.
 
-Now we're done with processing the GSNO-treated biological replicates, and we'll proceed to now run abundance estimations for the WT samples.
-
-Process fastq pair 4:
-
-     % $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq \
-         --left data/wt_SRR1582649_1.fastq \
-         --right data/wt_SRR1582649_2.fastq \
-         --transcripts trinity_out_dir/Trinity.fasta \
-         --output_prefix wt_SRR1582649 \
-         --est_method RSEM  --aln_method bowtie --trinity_mode \
-         --prep_reference --coordsort_bam  \
-         --output_dir wt_SRR1582649.RSEM
+    Name                   Length  EffectiveLength  TPM      NumReads
+    TRINITY_DN0_c0_g1_i1   308     157.95           1965.28  9
+    TRINITY_DN1_c0_g1_i1   240     96.0038          2155.59  6
+    TRINITY_DN10_c0_g1_i1  473     319.649          539.512  5
+    TRINITY_DN11_c0_g1_i1  416     262.791          1181.23  9
+    TRINITY_DN12_c0_g1_i1  362     209.731          1151.17  7
+    TRINITY_DN14_c0_g1_i1  174     43.8077          787.324  1
+    TRINITY_DN14_c0_g2_i1  277     128.996          534.759  2
+    TRINITY_DN15_c0_g1_i1  172     42.4787          811.956  1
+    TRINITY_DN15_c0_g2_i1  309     158.847          434.264  2
 
 
-Process fastq pair 5:
-
-    % $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq \
-         --left data/wt_SRR1582651_1.fastq \
-         --right data/wt_SRR1582651_2.fastq  \
-         --transcripts trinity_out_dir/Trinity.fasta \
-         --output_prefix wt_SRR1582651 \
-         --est_method RSEM  --aln_method bowtie --trinity_mode \
-         --prep_reference --coordsort_bam  \
-         --output_dir wt_SRR1582651.RSEM
-
-
-Process fastq pair 6 (last one!!):
-
-    % $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq \
-         --left data/wt_SRR1582650_1.fastq \
-         --right data/wt_SRR1582650_2.fastq \
-         --transcripts trinity_out_dir/Trinity.fasta \
-         --output_prefix wt_SRR1582650\
-         --est_method RSEM  --aln_method bowtie --trinity_mode \
-         --prep_reference --coordsort_bam  \
-         --output_dir wt_SRR1582650.RSEM
-
+The key columns in the above salmon output are the transcript identifier 'Name', the 'NumReads' corresponding to the number of RNA-Seq fragments predicted to be derived from that transcript, and the 'TPM' column indicates the normalized expression values for the expression of that transcript in the sample (measured as Transcripts Per Million).
 
 ### Generate a transcript counts matrix and perform cross-sample normalization:
 
-Now, given the expression estimates for each of the transcripts in each of the samples, we're going to pull together all values into matrices containing transcript IDs in the rows, and sample names in the columns.  We'll make two matrices, one containing the estimated counts, and another containing the TPM expression values that are cross-sample normalized using the TMM method.  This is all done for you by the following script in Trinity, indicating the method we used for expresssion estimation and providing the list of individual sample abundance estimate files:
+Now, given the expression estimates for each of the transcripts in each of the samples, we're going to pull together all values into matrices containing transcript IDs in the rows, and sample names in the columns.  We'll make two matrices, one containing the estimated counts, and another containing the TPM expression values that are cross-sample normalized using the TMM method.  This is all done for you by the following script in Trinity, indicating the method we used for expresssion estimation and providing the list of individual sample abundance estimate files.
 
-    % $TRINITY_HOME/util/abundance_estimates_to_matrix.pl --est_method RSEM \
-          --out_prefix Trinity_trans \
-          GSNO_SRR1582648.RSEM/GSNO_SRR1582648.isoforms.results \
-          GSNO_SRR1582646.RSEM/GSNO_SRR1582646.isoforms.results \
-          GSNO_SRR1582647.RSEM/GSNO_SRR1582647.isoforms.results \
-          wt_SRR1582649.RSEM/wt_SRR1582649.isoforms.results \
-          wt_SRR1582651.RSEM/wt_SRR1582651.isoforms.results \
-          wt_SRR1582650.RSEM/wt_SRR1582650.isoforms.results
+First, let's create a list of the quant.sf files:
 
-
-
-You should find a matrix file called 'Trinity_trans.counts.matrix', which contains the counts of RNA-Seq fragments mapped to each transcript. Examine the first few lines of the counts matrix:
-
-    % head -n20 Trinity_trans.counts.matrix | column -t
+    % find wt_* GSNO_* -name "quant.sf" | tee quant_files.list
 
 .
 
-                  GSNO_SRR1582646         GSNO_SRR1582648  GSNO_SRR1582647  wt_SRR1582649  wt_SRR1582650  wt_SRR1582651
-    TRINITY_DN562_c0_g1_i1  0.00             0.00             0.00           1.00           1.00           2.00
-    TRINITY_DN355_c0_g1_i1  0.00             0.00             1.00           2.00           0.00           1.00
-    TRINITY_DN512_c0_g1_i1  0.00             1.00             1.00           0.00           0.00           0.00
-    TRINITY_DN229_c0_g1_i1  1.00             0.00             0.00           2.00           4.00           2.00
-    TRINITY_DN252_c0_g1_i1  1.00             1.00             1.00           2.00           3.00           3.00
-    TRINITY_DN585_c0_g1_i1  0.00             0.00             0.00           2.00           2.00           2.00
-    TRINITY_DN417_c0_g1_i1  0.00             0.00             0.00           0.00           2.00           0.00
-    TRINITY_DN453_c0_g1_i1  0.00             0.00             0.00           1.00           2.00           2.00
-    TRINITY_DN620_c0_g1_i1  3.00             4.00             4.00           3.00           1.00           0.00
-    TRINITY_DN99_c0_g1_i1   1.00             1.00             0.00           1.00           0.00           2.00
-    TRINITY_DN300_c0_g1_i1  0.00             1.00             1.00           0.00           1.00           0.00
-    TRINITY_DN283_c0_g1_i1  0.00             0.00             0.00           3.00           1.00           1.00
-    TRINITY_DN80_c0_g1_i1   4.00             4.00             11.00          10.00          8.00           6.00
-    TRINITY_DN460_c0_g1_i1  1.00             0.00             1.00           7.00           1.00           4.00
-    TRINITY_DN604_c0_g1_i1  1.00             0.00             1.00           0.00           0.00           0.00
-    TRINITY_DN472_c0_g1_i1  2.00             4.00             2.00           5.00           3.00           2.00
-    TRINITY_DN621_c0_g1_i1  3.00             2.00             4.00           3.00           2.00           6.00
-    TRINITY_DN553_c0_g1_i1  1.00             2.00             1.00           1.00           0.00           2.00
-    TRINITY_DN615_c0_g1_i1  0.00             1.00             1.00           0.00           0.00           2.00
+     wt_SRR1582649/quant.sf
+     wt_SRR1582650/quant.sf
+     wt_SRR1582651/quant.sf
+     GSNO_SRR1582646/quant.sf
+     GSNO_SRR1582647/quant.sf
+     GSNO_SRR1582648/quant.sf
+
+
+Using this new file 'quant_files.list', we'll use a Trinity script to generate the count and expression matrices for both the transcript isoforms and sepearate files for 'gene's.
+
+    % $TRINITY_HOME/util/abundance_estimates_to_matrix.pl --est_method salmon \
+    --out_prefix Trinity --name_sample_by_basedir \
+    --quant_files quant_files.list \
+    --gene_trans_map trinity_out_dir/Trinity.fasta.gene_trans_map
+
+
+You should find a matrix file called 'Trinity.isoform.counts.matrix', which contains the counts of RNA-Seq fragments mapped to each transcript.
+
+Examine the first few lines of the counts matrix:
+
+    % head -n20 Trinity.isoform.counts.matrix | column -t
+
+.
+
+
+                         wt_SRR1582649           wt_SRR1582650  wt_SRR1582651  GSNO_SRR1582646  GSNO_SRR1582647  GSNO_SRR1582648
+         TRINITY_DN543_c0_g1_i1  0              4              1                1                2                0
+         TRINITY_DN256_c0_g3_i1  13             5              8                0                1                0
+         TRINITY_DN288_c0_g3_i1  29             20             22               0                0                0
+         TRINITY_DN596_c0_g1_i1  1              1              1                2                3                0
+         TRINITY_DN353_c0_g1_i1  3              0              0                1                1                2
+         TRINITY_DN260_c0_g2_i1  0              0              1                2                6                2
+         TRINITY_DN235_c0_g1_i2  3              0              4                8                15               9.30823
+         TRINITY_DN276_c0_g2_i1  26             17             30               2                4                2
+         TRINITY_DN527_c0_g1_i1  4              4              4                28               34               29
+
 
 You'll see that the above matrix has integer values representing the number of RNA-Seq paired-end fragments that are estimated to have been derived from that corresponding transcript in each of the samples.  Don't be surprised if you see some values that are not exact integers but rather fractional read counts. This happens if there are multiply-mapped reads (such as to common sequence regions of different isoforms), in which case the multiply-mapped reads are fractionally assigned to the corresponding transcripts according to their maximum likelihood.
 
@@ -453,79 +430,42 @@ The counts matrix will be used by edgeR (or other tools in Bioconductor) for sta
 
 Now take a look at the first few lines of the normalized expression matrix:
 
-    %  head -n20 Trinity_trans.TMM.EXPR.matrix | column -t
+    %  head -n20 Trinity.isoform.TMM.EXPR.matrix | column -t
 
 .
 
-                   GSNO_SRR1582646         GSNO_SRR1582648  GSNO_SRR1582647  wt_SRR1582649  wt_SRR1582650  wt_SRR1582651
-    TRINITY_DN562_c0_g1_i1  0.000            0.000            0.000          1846.402       1856.485       5781.775
-    TRINITY_DN355_c0_g1_i1  0.000            0.000            988.094        2064.647       0.000          1438.325
-    TRINITY_DN512_c0_g1_i1  0.000            942.340          857.337        0.000          0.000          0.000
-    TRINITY_DN229_c0_g1_i1  1133.767         0.000            0.000          2180.404       4494.880       3070.453
-    TRINITY_DN252_c0_g1_i1  588.191          618.376          553.033        1192.466       1884.940       2239.189
-    TRINITY_DN585_c0_g1_i1  0.000            0.000            0.000          1805.632       1876.280       2450.393
-    TRINITY_DN417_c0_g1_i1  0.000            0.000            0.000          0.000          3815.064       0.000
-    TRINITY_DN453_c0_g1_i1  0.000            0.000            0.000          963.468        1997.034       2648.649
-    TRINITY_DN620_c0_g1_i1  815.183          1183.354         1038.497       862.938        307.195        0.000
-    TRINITY_DN99_c0_g1_i1   549.958          580.382          0.000          560.178        0.000          1385.479
-    TRINITY_DN300_c0_g1_i1  0.000            1692.066         1582.840       0.000          1633.715       0.000
-    TRINITY_DN283_c0_g1_i1  0.000            0.000            0.000          2509.538       871.787        1118.658
-    TRINITY_DN80_c0_g1_i1   517.487          573.320          1372.092       1398.262       1201.176       865.462
-    TRINITY_DN460_c0_g1_i1  352.570          0.000            335.331        2582.546       392.798        1695.573
-    TRINITY_DN604_c0_g1_i1  1207.129         0.000            1112.027       0.000          0.000          0.000
-    TRINITY_DN472_c0_g1_i1  827.918          1773.521         784.819        2147.171       1368.051       1012.131
-    TRINITY_DN621_c0_g1_i1  552.234          405.177          707.408        592.076        422.986        1256.485
-    TRINITY_DN553_c0_g1_i1  491.036          1042.954         463.655        504.082        0.000          1222.161
-    TRINITY_DN615_c0_g1_i1  0.000            989.753          902.430        0.000          0.000          2596.428
+            wt_SRR1582649           wt_SRR1582650  wt_SRR1582651  GSNO_SRR1582646  GSNO_SRR1582647  GSNO_SRR1582648
+    TRINITY_DN543_c0_g1_i1  0.000          4285.916       1207.919         1250.354         2318.497         0.000
+    TRINITY_DN256_c0_g3_i1  2882.375       1075.231       1763.201         0.000            219.023          0.000
+    TRINITY_DN288_c0_g3_i1  2429.634       1634.889       1688.699         0.000            0.000            0.000
+    TRINITY_DN596_c0_g1_i1  1083.186       1009.491       1133.029         2358.738         3293.404         0.000
+    TRINITY_DN353_c0_g1_i1  2738.546       0.000          0.000            994.050          930.488          2204.007
+    TRINITY_DN260_c0_g2_i1  0.000          0.000          721.127          1501.711         4235.108         1677.503
+    TRINITY_DN235_c0_g1_i2  365.070        0.000          457.735          980.110          1779.601         1347.575
+    TRINITY_DN276_c0_g2_i1  1690.132       1078.912       1764.242         129.311          251.891          154.163
+    TRINITY_DN527_c0_g1_i1  313.156        305.603        285.846          2186.494         2582.453         2694.495
 
 
 These are the normalized expression values, which have been further cross-sample normalized using TMM normalization to adjust for any differences in sample composition.  TMM normalization assumes that most transcripts are not differentially expressed, and linearly scales the expression values of samples to better enforce this property.  TMM normalization is described in [A scaling normalization method for differential expression analysis of RNA-Seq data, Robinson and Oshlack, Genome Biology 2010](http://www.genomebiology.com/2010/11/3/R25).
 
 We use the TMM-normalized expression matrix when plotting expression values in heatmaps and other expression analyses.
 
-### Rinse and repeat: Generate the 'gene' count and expression matrices
-
-It's useful to perform certain downstream analyses, such as differential expression, based on 'gene' level features in addition to the transcript (isoform) level features.
-
-The above RSEM quantitation generated 'gene' expression estimates in addition to the 'isoform' estimates.  The 'gene' estimates are in output files named '*.genes.results' instead of the '*.isoforms.results', and the output formats are similar.
-
-You should now be in the '/home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017' directory. (You can verify this with the 'pwd' command).
-
-Build a 'gene' expression count matrix and TMM-normalized expression matrix like so:
-
-    % $TRINITY_HOME/util/abundance_estimates_to_matrix.pl --est_method RSEM \
-      --out_prefix Trinity_genes \
-      GSNO_SRR1582648.RSEM/GSNO_SRR1582648.genes.results \
-      GSNO_SRR1582646.RSEM/GSNO_SRR1582646.genes.results \
-      GSNO_SRR1582647.RSEM/GSNO_SRR1582647.genes.results \
-      wt_SRR1582649.RSEM/wt_SRR1582649.genes.results \
-      wt_SRR1582651.RSEM/wt_SRR1582651.genes.results \
-      wt_SRR1582650.RSEM/wt_SRR1582650.genes.results
-
-Now, you should find the following matrices in your working directory:
-
-    % ls -1 | grep gene | grep matrix
-
-.
-
-    Trinity_genes.TMM.EXPR.matrix
-    Trinity_genes.counts.matrix
-
-We'll use these later as a target of our DE analysis, in addition to our transcript matrices.
+>Note, similar count and expression files were generated at the 'gene' level as well, and these can be used similarly to the isoform matrices wherever you want to perform a gene-based analysis instead.  It's often useful to study the expression data at both the gene and isoform level, particularly in cases where differential transcript usage exists (isoform switching), where differences in expression may not be apparent at the gene level.
 
 
 ### Another look at assembly quality statistics: ExN50
 
 Although we outline above several of the reasons for why the contig N50 statistic is not a useful metric of assembly quality, below we describe the use of an alternative statistic - the ExN50 value, which we assert is more useful in assessing the quality of the transcriptome assembly. The ExN50 indicates the N50 contig statistic (as earlier) but restricted to the top most highly expressed transcripts.  Compute it like so:
 
-    % $TRINITY_HOME/util/misc/contig_ExN50_statistic.pl Trinity_trans.TMM.EXPR.matrix \
+    % $TRINITY_HOME/util/misc/contig_ExN50_statistic.pl Trinity.isoform.TMM.EXPR.matrix \
             trinity_out_dir/Trinity.fasta > ExN50.stats
-
 
 
 View the contents of the above output file:
 
     % cat ExN50.stats  | column -t
+
+>Note, your results may vary slightly.
 
 .
 
@@ -588,44 +528,28 @@ Try plotting the ExN50 statistics:
     % xpdf ExN50.stats.plot.pdf
 
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/ExN50_stats.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/ExN50_stats.png" width=450 />
 
 
 As you can see, the N50 value will tend to peak at a value higher than that computed using the entire data set.  With a high quality transcriptome assembly, the N50 value should peak at ~90% of the expression data, which we refer to as the E90N50 value. Reporting the E90N50 contig length and the E90 transcript count are more meaningful than reporting statistics based on the entire set of assembled transcripts.  Remember the caveat in assembling this tiny data set.  A plot based on a larger set of reads looks like so:
 
 Assembly using 900K PE reads:
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/0.9M_PE_ExN50.png" width=200 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/0.9M_PE_ExN50.png" width=200 />
 
 Assembly using 4.5M PE reads:
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/4.5M_PE_ExN50.png" width=200 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/4.5M_PE_ExN50.png" width=200 />
 
 Assembly using 18M PE reads:
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/18M_PE_ExN50.png" width=200 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/18M_PE_ExN50.png" width=200 />
 
 
 You can see that as you sequence deeper, you'll end up with an assembly that has an ExN50 peak that approaches the use of ~90% of the expression data.
 
 
 
-### Using IGV to examine read support for assembled transcripts
+## Differential Expression Using DESeq2
 
-Every assembled transcript is only as valid as the reads that support it.  If you ever want to examine the read support for one of your favorite transcripts, you could do this using the IGV browser.  Earlier, when running RSEM to estimate transcript abundance, we generated bam files containing the reads aligned to the assembled transcripts.  Launch IGV on these data like so:
-
-    % igv.sh -g trinity_out_dir/Trinity.fasta \
-        GSNO_SRR1582648.RSEM/GSNO_SRR1582648.bowtie.csorted.bam,GSNO_SRR1582646.RSEM/GSNO_SRR1582646.bowtie.csorted.bam,GSNO_SRR1582647.RSEM/GSNO_SRR1582647.bowtie.csorted.bam,wt_SRR1582651.RSEM/wt_SRR1582651.bowtie.csorted.bam,wt_SRR1582649.RSEM/wt_SRR1582649.bowtie.csorted.bam,wt_SRR1582650.RSEM/wt_SRR1582650.bowtie.csorted.bam
-
->Note, you could also launch IGV via clicking the icon on the desktop and then manually loading in the various input files via the menu, but that does take some time.  Launching it from the command line is rather straightforward and fast.
-
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/igv_trans_view.png" width=450 />
-
-
-Take some time to familiarize yourself with IGV. Look at a few transcripts and consider the read support. View the reads as pairs to examine the paired-read linkages. 
-
-
-
-## Differential Expression Using EdgeR
-
-A plethora of tools are currently available for identifying differentially expressed transcripts based on RNA-Seq data, and of these, edgeR is one of the most popular and most accurate.  The edgeR software is part of the R Bioconductor package, and we provide support for using it in the Trinity package. 
+A plethora of tools are currently available for identifying differentially expressed transcripts based on RNA-Seq data, and of these, DESeq2 is among the most popular and most accurate.  The DESeq2 software is part of the R Bioconductor package, and we provide support for using it in the Trinity package. 
 
 Having biological replicates for each of your samples is crucial for accurate detection of differentially expressed transcripts.  In our data set, we have three biological replicates for each of our conditions, and in general, having three or more replicates for each experimental condition is highly recommended.
 
@@ -663,51 +587,51 @@ There, you should find '^I' at the position of a tab character, and you'll find 
 
 The condition name (left column) can be named more or less arbitrarily but should reflect your experimental condition. Importantly, the replicate names (right column) need to match up exactly with the column headers of your RNA-Seq counts matrix.
 
-To detect differentially expressed transcripts, run the Bioconductor package edgeR using our counts matrix:
+To detect differentially expressed transcripts, run the Bioconductor package DESeq2 using our counts matrix:
 
     %  $TRINITY_HOME/Analysis/DifferentialExpression/run_DE_analysis.pl \
           --matrix Trinity_trans.counts.matrix \
           --samples_file samples.txt \
-          --method edgeR \
-          --output edgeR_trans
+          --method DESeq2 \
+          --output DESeq2_trans
 
 
-Examine the contents of the edgeR_trans/ directory.
+Examine the contents of the DESeq2_trans/ directory.
 
-    % ls -ltr edgeR_trans/
+    % ls -ltr DESeq2_trans/
 
 .
 
-    -rw-rw-r-- 1 genomics genomics  1051 Jan  9 16:48 Trinity_trans.counts.matrix.GSNO_vs_WT.GSNO.vs.WT.EdgeR.Rscript
-    -rw-rw-r-- 1 genomics genomics 60902 Jan  9 16:48 Trinity_trans.counts.matrix.GSNO_vs_WT.edgeR.DE_results
-    -rw-rw-r-- 1 genomics genomics 18537 Jan  9 16:48 Trinity_trans.counts.matrix.GSNO_vs_WT.edgeR.DE_results.MA_n_Volcano.pdf
-
+    -rw-r--r--  1 bhaas  1594166068    1545 Jan  5 23:56 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.Rscript
+    -rw-r--r--  1 bhaas  1594166068   24550 Jan  5 23:57 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.count_matrix
+    -rw-r--r--  1 bhaas  1594166068   15522 Jan  5 23:57 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results.MA_n_Volcano.pdf
+    -rw-r--r--  1 bhaas  1594166068  115612 Jan  5 23:57 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results
 
 The files '*.DE_results' contain the output from running EdgeR to identify differentially expressed transcripts in each of the pairwise sample comparisons.  Examine the format of one of the files, such as the results from comparing Sp_log to Sp_plat:
 
-    % head edgeR_trans/Trinity_trans.counts.matrix.GSNO_vs_WT.edgeR.DE_results | column -t
+    % head DESeq2_trans/Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results | column -t 
 
 .
-    
-                            logFC              logCPM            PValue                FDR
-    TRINITY_DN530_c0_g1_i1  8.98959066402695   13.1228060448362  8.32165055033775e-54  5.54221926652494e-51
-    TRINITY_DN589_c0_g1_i1  4.89839016049723   13.2154341051504  7.57411107973887e-53  2.52217898955304e-50
-    TRINITY_DN44_c0_g1_i1   2.69777851490106   14.1332252828559  5.23937214153746e-52  1.16314061542132e-49
-    TRINITY_DN219_c0_g1_i1  5.96230500956404   13.4919132973162  5.11512415417842e-51  8.51668171670708e-49
-    TRINITY_DN513_c0_g1_i1  5.67480055313841   12.8660937412604  1.54064866426519e-44  2.05214402080123e-42
-    TRINITY_DN494_c0_g1_i1  8.97722926993194   13.108274725098   3.6100707178792e-44   4.00717849684591e-42
-    TRINITY_DN365_c0_g1_i1  2.71537635410452   14.0482419858984  8.00431159168039e-41  7.61553074294163e-39
-    TRINITY_DN415_c0_g1_i1  6.96733684710045   12.875060733337   3.67004658844109e-36  3.05531378487721e-34
-    TRINITY_DN59_c0_g1_i1   -3.57509574692798  13.1852604213653  3.74452542871713e-30  2.77094881725068e-28
 
+
+                          sampleA                 sampleB  baseMeanA  baseMeanB         baseMean          log2FoldChange    lfcSE              stat               pvalue             padj
+    TRINITY_DN486_c0_g1_i1  GSNO     wt         16.8981745355167  106.980365419029  61.9392699772726  -2.6493893326134   0.255388975436606  -10.3739377476419  3.25815666078611e-25  1.7384467428526e-22
+    TRINITY_DN577_c0_g1_i1  GSNO     wt         15.7288302868206  101.644075065183  58.6864526760018  -2.69899406362077  0.261493095561904  -10.3214735280911  5.63515962026775e-25  1.7384467428526e-22
+    TRINITY_DN556_c0_g1_i1  GSNO     wt         23.9663919729509  105.796343729641  64.8813678512961  -2.15116963920305  0.233191735883499  -9.2248965472677   2.83834758240544e-20  5.8375348611472e-18
+    TRINITY_DN324_c0_g1_i1  GSNO     wt         1.47231222746358  80.2499964184142  40.8611543229389  -5.79076278854971  0.677003202157668  -8.55352348422289  1.19386992588915e-17  1.84154436068402e-15
+    TRINITY_DN310_c0_g1_i1  GSNO     wt         1.93665704962814  64.4895090163414  33.2130830329848  -4.99435027412214  0.588931323085661  -8.48036108515101  2.24496126493146e-17  2.77028220092542e-15
+    TRINITY_DN157_c0_g2_i1  GSNO     wt         53.21625596387    4.41363265791558  28.8149443108928  3.59667509622987   0.4743359674083    7.58254769479438   3.38834460951473e-14  3.48434770678431e-12
+    TRINITY_DN142_c0_g1_i1  GSNO     wt         0                 64.3364882003275  32.1682441001638  -8.65066949183313  1.19947555120541   -7.21204319932964  5.5118480566932e-13   4.55603207727768e-11
+    TRINITY_DN143_c0_g1_i1  GSNO     wt         1.10944933305853  52.0143601526098  26.5619047428341  -5.49448910934864  0.762847590122535  -7.20260400700233  5.90733494622713e-13  4.55603207727768e-11
+    TRINITY_DN601_c0_g1_i1  GSNO     wt         71.5561235105584  16.9551033864134  44.2556134484859  2.06065562273661   0.293266276985126  7.02656863216878   2.11674484549853e-12  1.45114618852511e-10
 
 These data include the log fold change (logFC), log counts per million (logCPM), P- value from an exact test, and false discovery rate (FDR).
 
 The EdgeR analysis above generated both MA and Volcano plots based on these data. Examine any of these like so:
 
-    %  xpdf edgeR_trans/Trinity_trans.counts.matrix.GSNO_vs_WT.edgeR.DE_results.MA_n_Volcano.pdf
+    %  xpdf DESeq2_trans/Trinity_trans.counts.matrix.GSNO_vs_WT.DESeq2.DE_results.MA_n_Volcano.pdf
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/volcano_plots.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/volcano_plots.png" width=450 />
 
 The red data points correspond to all those features that were identified as being significant with an FDR <= 0.05.
 
@@ -720,15 +644,15 @@ Trinity facilitates analysis of these data, including scripts for extracting tra
 
 ## Extracting differentially expressed transcripts and generating heatmaps
 
-Now let's perform the following operations from within the edgeR_trans/ directory.  Enter the edgeR_trans/ dir like so:
+Now let's perform the following operations from within the DESeq2_trans/ directory.  Enter the DESeq2_trans/ dir like so:
 
-     % cd edgeR_trans/
+     % cd DESeq2_trans/
 
 
 Extract those differentially expressed (DE) transcripts that are at least 4-fold differentially expressed at a significance of <= 0.001 in any of the pairwise sample comparisons:
 
     % $TRINITY_HOME/Analysis/DifferentialExpression/analyze_diff_expr.pl \
-          --matrix ../Trinity_trans.TMM.EXPR.matrix \
+          --matrix ../Trinity.isoform.TMM.EXPR.matrix \
           --samples ../samples.txt \
           -P 1e-3 -C 2 
 
@@ -741,16 +665,15 @@ Included among these files are:
 
 .
 
-    124 diffExpr.P1e-3_C2.matrix
+    108 diffExpr.P1e-3_C2.matrix
 
-Note, the number of lines in this file includes the top line with column names, so there are actually 123 DE transcripts at this 4-fold and 1e-3 FDR threshold cutoff.
+Note, the number of lines in this file includes the top line with column names, so there are actually 107 DE transcripts at this 4-fold and 1e-3 FDR threshold cutoff.
 
 Also included among these files is a heatmap 'diffExpr.P1e-3_C2.matrix.log2.centered.genes_vs_samples_heatmap.pdf' as shown below, with transcripts clustered along the vertical axis and samples clustered along the horizontal axis.
 
-
      % xpdf diffExpr.P1e-3_C2.matrix.log2.centered.genes_vs_samples_heatmap.pdf
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/DE_genes_heatmap.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/DE_genes_heatmap.png" width=450 />
 
 The expression values are plotted in log2 space and mean-centered (mean expression value for each feature is subtracted from each of its expression values in that row), and shows upregulated expression as yellow and downregulated expression as purple. 
 
@@ -770,7 +693,7 @@ This creates a directory containing the individual transcript clusters, includin
 
      % xpdf diffExpr.P1e-3_C2.matrix.RData.clusters_fixed_P_60/my_cluster_plots.pdf
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/DE_clusters.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/DE_clusters.png" width=450 />
 
 
 
@@ -779,7 +702,7 @@ This creates a directory containing the individual transcript clusters, includin
 
 You can do all the same analyses as you did above at the gene level.  For now, let's just rerun the DE detection step, since we'll need the results later on for use with TrinotateWeb.  Also, it doesn't help us to study the 'gene' level data with this tiny data set (yet another disclaimer) given that all our transcripts = genes, since we didn't find any alternative splicing variants.  With typical data sets, you will have alterantively spliced isoforms identified, and performing DE analysis at the gene level should provide more power for detection than at the isoform level. For more info about this, I encourage you to read [this paper](http://www.genomebiology.com/2014/15/7/410). 
 
-Before running the gene-level DE analysis, be sure to back out of the current edgeR_trans/ directory like so:
+Before running the gene-level DE analysis, be sure to back out of the current DESeq2_trans/ directory like so:
 
     % cd ../
 
@@ -789,21 +712,21 @@ Be sure you're in your base working directory:
 
 .
    
-    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017
+    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018
 
 
 Now, run the DE analysis at the gene level like so:
 
 
     %  $TRINITY_HOME/Analysis/DifferentialExpression/run_DE_analysis.pl \
-          --matrix Trinity_genes.counts.matrix \
+          --matrix Trinity.gene.counts.matrix \
           --samples_file samples.txt \
-          --method edgeR \
-          --output edgeR_gene
+          --method DESeq2 \
+          --output DESeq2_gene
 
-You'll now notice that the edgeR_gene/ directory exists and is populated with similar files.
+You'll now notice that the DESeq2_gene/ directory exists and is populated with similar files.
 
-     %   ls -ltr edgeR_gene/
+     %   ls -ltr DESeq2_gene/
 
 Let's move on and make use of those outputs later.  With your own data, however, you would normally run the same set of operations as you did above for the transcript-level DE analyses.
 
@@ -812,13 +735,13 @@ Let's move on and make use of those outputs later.  With your own data, however,
 
 Now we have a bunch of transcript sequences and have identified some subset of them that appear to be biologically interesting in that they're differentially expressed between our two conditions - but we don't really know what they are or what biological functions they might represent.  We can explore their potential functions by functionally annotating them using our Trinotate software and analysis protocol.  To learn more about Trinotate, you can visit the [Trinotate website](http://trinotate.github.io/).
 
-Again, let's make sure that we're back in our primary working directory called 'KrumlovTrinityWorkshopJan2017':
+Again, let's make sure that we're back in our primary working directory called 'KrumlovTrinityWorkshopJan2018':
 
     % pwd
 
 .
 
-    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017
+    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018
 
 If you're not in the above directory, then relocate yourself to it.
 
@@ -854,8 +777,9 @@ You'll now find a number of output files containing 'transdecoder' in their name
     Trinity.fasta.transdecoder.bed
     Trinity.fasta.transdecoder.cds
     Trinity.fasta.transdecoder.gff3
-    Trinity.fasta.transdecoder.pep    
+    Trinity.fasta.transdecoder.pep
     Trinity.fasta.transdecoder_dir/
+    ...
 
 
 The file we care about the most here is the 'Trinity.fasta.transdecoder.pep' file, which contains the protein sequences corresponding to the predicted coding regions within the transcripts.
@@ -866,26 +790,17 @@ Go ahead and take a look at this file:
 
 .
 
-    >TRINITY_DN102_c0_g1_i1|m.9 TRINITY_DN102_c0_g1_i1|g.9  ORF TRINITY_DN102_c0_g1_i1|g.9 \
-        TRINITY_DN102_c0_g1_i1|m.9 type:complete len:185 (+) TRINITY_DN102_c0_g1_i1:23-577(+)
-    MARYGATSTNPAKSASARGSYLRVSFKNTRETAQAINGWELTKAQKYLDQVLEHQRAIPF
-    RRYNSSIGRTAQGKEFGVTKARWPAKSVKFIQGLLQNAAANAEAKGLDATKLYVSHIQVN
-    HAPKQRRRTYRAHGRINKYESSPSHIELVVTEKEEAVAKAAEKKLVRLSSRQRGRIASQK
-    RITA*
-    >TRINITY_DN106_c0_g1_i1|m.3 TRINITY_DN106_c0_g1_i1|g.3  ORF TRINITY_DN106_c0_g1_i1|g.3 \
-        TRINITY_DN106_c0_g1_i1|m.3 type:5prime_partial len:149 (-) TRINITY_DN106_c0_g1_i1:38-484(-)
-    TNDTNESNTRTMSGNGAQGTKFRISLGLPTGAIMNCADNSGARNLYIMAVKGSGSRLNRL
-    PAASLGDMVMATVKKGKPELRKKVMPAIVVRQSKAWRRKDGVYLYFEDNAGVIANPKGEM
-    KGSAITGPVGKECADLWPRVASNSGVVV*
-    >TRINITY_DN109_c0_g1_i1|m.14 TRINITY_DN109_c0_g1_i1|g.14  ORF TRINITY_DN109_c0_g1_i1|g.14 \
-        TRINITY_DN109_c0_g1_i1|m.14 type:internal len:102 (+) TRINITY_DN109_c0_g1_i1:2-304(+)
-    AKVTDLRDAMFAGEHINFTEDRAVYHVALRNRANKPMKVDGVDVAPEVDAVLQHMKEFSE
-    QVRSGEWKGYTGKKITDVVNIGIGGSDLGPVMVTEALKHYA
-    >TRINITY_DN113_c0_g1_i1|m.16 TRINITY_DN113_c0_g1_i1|g.16  ORF TRINITY_DN113_c0_g1_i1|g.16 \
-        TRINITY_DN113_c0_g1_i1|m.16 type:3prime_partial len:123 (-) TRINITY_DN113_c0_g1_i1:2-367(-)
-    MSDSVTIRTRKVITNPLLARKQFVVDVLHPNRANVSKDELREKLAEAYKAEKDAVSVFGF
-    RTQFGGGKSTGFGLVYNSVADAKKFEPTYRLVRYGLAEKVEKASRQQRKQKKNRDKKIFG
-    TG
+    >TRINITY_DN107_c0_g1_i1.p1 TRINITY_DN107_c0_g1~~TRINITY_DN107_c0_g1_i1.p1  ORF type:internal len:175 (+),score=164.12 TRINITY_DN107_c0_g1_i1:2-523(+)
+    VPLYQHLADLSDSKTSPFVLPVPFLNVLNGGSHAGGALALQEFMIAPTGAKSFREAMRIG
+    SEVYHNLKSLTKKRYGSSAGNVGDEGGVAPDIQTAEEALDLIVDAIKAAGHEGKVKIGLD
+    CASSEFFKDGKYDLDFKNPNSDASKWLSGPQLADLYHSLVKKYPIVSIEDPFAE
+    >TRINITY_DN10_c0_g1_i1.p2 TRINITY_DN10_c0_g1~~TRINITY_DN10_c0_g1_i1.p2  ORF type:internal len:158 (-),score=122.60 TRINITY_DN10_c0_g1_i1:2-472(-)
+    TDQDKRYQAKMGKSHGYRSRTRYMFQRDFRKHGAIALSTYLKVYKVGDIVDIKANGSIQK
+    GMPHKFYQGKTGVVYNVTKSSVGVIVNKMVGNRYLEKRLNLRVEHVKHSKCRQEFLDRVK
+    SNAAKRAEAKAQGKAVQLKRQPAQPREARVVSTEGNV
+    >TRINITY_DN110_c0_g1_i1.p2 TRINITY_DN110_c0_g1~~TRINITY_DN110_c0_g1_i1.p2  ORF type:complete len:131 (+),score=98.69 TRINITY_DN110_c0_g1_i1:55-447(+)
+    MTRSSVLADALNAINNAEKTGKRQVLIRPSSKVIIKFLQVMQRHGYIGEFEYIDDHRSGK
+
 
 >Type 'q' to exit the 'less' viewer.
 
@@ -956,12 +871,12 @@ As a sanity check, be sure you're currently located in your 'Trinotate/' working
     % pwd
 .
 
-    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017/Trinotate
+    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018/Trinotate
 
 
 Copy the provided Trinotate.sqlite boilerplate database into your Trinotate working directory like so:
 
-     %  cp ../../trinotate_databases/Trinotate.sqlite  Trinotate.sqlite
+     %  cp ../data/trinotate_data/Trinotate.boilerplate.sqlite  Trinotate.sqlite
 
 
 
@@ -1026,24 +941,24 @@ Once again, verify that you're currently in the Trinotate/ working directory:
 
 .
 
-    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017/Trinotate
+    /home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018/Trinotate
 
 Now, load in the transcript expression data stored in the matrices we built earlier:
 
     %  $TRINOTATE_HOME/util/transcript_expression/import_expression_and_DE_results.pl \
             --sqlite Trinotate.sqlite \
             --transcript_mode \
-            --samples_file ../samples.txt \
-            --count_matrix ../Trinity_trans.counts.matrix \
-            --fpkm_matrix ../Trinity_trans.TMM.EXPR.matrix
+            --samples_file ../data/samples.txt \
+            --count_matrix ../Trinity.isoform.counts.matrix \
+            --fpkm_matrix ../Trinity.isoform.TMM.EXPR.matrix
 
-Import the DE results from our edgeR_trans/ directory:
+Import the DE results from our DESeq2_trans/ directory:
 
     %  $TRINOTATE_HOME/util/transcript_expression/import_expression_and_DE_results.pl \
            --sqlite Trinotate.sqlite \
            --transcript_mode \
-           --samples_file ../samples.txt \
-           --DE_dir ../edgeR_trans
+           --samples_file ../data/samples.txt \
+           --DE_dir ../DESeq2_trans
 
 and Import the clusters of transcripts we extracted earlier based on having similar expression profiles across samples:
 
@@ -1051,7 +966,7 @@ and Import the clusters of transcripts we extracted earlier based on having simi
            --sqlite Trinotate.sqlite \
            --group_name DE_all_vs_all \
            --analysis_name diffExpr.P1e-3_C2_clusters_fixed_P_60 \
-            ../edgeR_trans/diffExpr.P1e-3_C2.matrix.RData.clusters_fixed_P_60/*matrix
+            ../DESeq2_trans/diffExpr.P1e-3_C2.matrix.RData.clusters_fixed_P_60/*matrix
 
 
 
@@ -1060,16 +975,16 @@ And now we'll do the same for our gene-level expression and DE results:
     %  $TRINOTATE_HOME/util/transcript_expression/import_expression_and_DE_results.pl \
             --sqlite Trinotate.sqlite \
             --gene_mode \
-            --samples_file ../samples.txt \
-            --count_matrix ../Trinity_genes.counts.matrix \
-            --fpkm_matrix ../Trinity_genes.TMM.EXPR.matrix
+            --samples_file ../data/samples.txt \
+            --count_matrix ../Trinity.gene.counts.matrix \
+            --fpkm_matrix ../Trinity.gene.TMM.EXPR.matrix
 
 
     %  $TRINOTATE_HOME/util/transcript_expression/import_expression_and_DE_results.pl \
            --sqlite Trinotate.sqlite \
            --gene_mode \
-           --samples_file ../samples.txt \
-           --DE_dir ../edgeR_gene
+           --samples_file ../data/samples.txt \
+           --DE_dir ../DESeq2_gene
 
 >Note, in the above gene-loading commands, the term 'component' is used. 'Component' is just another word for 'gene' in the realm of Trinity.
 
@@ -1087,13 +1002,13 @@ Now, visit the following URL in Google Chrome: <http://localhost:3000/cgi-bin/in
 
 You should see a web form like so:
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/TrinotateWeb_entrypoint2017.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/TrinotateWeb_entrypoint2017.png" width=450 />
 
-In the text box, put the path to your Trinotate.sqlite database, as shown above ("/home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2017/Trinotate/Trinotate.sqlite").  Click 'Submit'.
+In the text box, put the path to your Trinotate.sqlite database, as shown above ("/home/genomics/workshop_materials/transcriptomics/KrumlovTrinityWorkshopJan2018/Trinotate/Trinotate.sqlite").  Click 'Submit'.
 
 You should now have TrinotateWeb running and serving the content in your Trinotate database:
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2017/images/TrinotateWeb_homepage.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/TrinotateWeb_homepage.png" width=450 />
 
 Take some time to click the various tabs and explore what's available.
 
