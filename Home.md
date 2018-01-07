@@ -637,7 +637,7 @@ Extract those differentially expressed (DE) transcripts that are at least 4-fold
 
     % $TRINITY_HOME/Analysis/DifferentialExpression/analyze_diff_expr.pl \
           --matrix ../Trinity.isoform.TMM.EXPR.matrix \
-          --samples ../samples.txt \
+          --samples ../data/samples.txt \
           -P 1e-3 -C 2 
 
 The above generates several output files with a prefix diffExpr.P1e-3_C2', indicating the parameters chosen for filtering, where P (FDR actually) is set to 0.001, and fold change (C) is set to 2^(2)  or 4-fold. (These are default parameters for the above script. See script usage before applying to your data).
