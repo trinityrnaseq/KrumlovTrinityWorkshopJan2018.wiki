@@ -706,7 +706,7 @@ Now, run the DE analysis at the gene level like so:
 
     %  $TRINITY_HOME/Analysis/DifferentialExpression/run_DE_analysis.pl \
           --matrix Trinity.gene.counts.matrix \
-          --samples_file samples.txt \
+          --samples_file data/samples.txt \
           --method DESeq2 \
           --output DESeq2_gene
 
