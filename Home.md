@@ -78,7 +78,25 @@ Finally, another set of files that you will find in the data include 'mini_sprot
 ## De novo assembly of reads using Trinity
 
 
-To generate a reference assembly that we can later use for analyzing differential expression, we'll combine the read data sets for the different conditions together into a single target for Trinity assembly. We do this by providing Trinity with a list of all the left and right fastq files to the --left and --right parameters as comma-delimited like so:
+To generate a reference assembly that we can later use for analyzing differential expression, we'll combine the read data sets for the different conditions together into a single target for Trinity assembly. We do this by providing Trinity with a list of the targeted fastq files organized according to sample type and replicate name, as provided in a 'samples.txt' file.
+
+Take a look at the samples.txt file:
+
+    % cat data/samples.txt
+
+.
+
+
+     GSNO    GSNO_SRR1582646 data/GSNO_SRR1582646_1.fastq    data/GSNO_SRR1582646_2.fastq
+     GSNO    GSNO_SRR1582647 data/GSNO_SRR1582647_1.fastq    data/GSNO_SRR1582647_2.fastq
+     GSNO    GSNO_SRR1582648 data/GSNO_SRR1582648_1.fastq    data/GSNO_SRR1582648_2.fastq
+     wt      wt_SRR1582649   data/wt_SRR1582649_1.fastq      data/wt_SRR1582649_2.fastq
+     wt      wt_SRR1582650   data/wt_SRR1582650_1.fastq      data/wt_SRR1582650_2.fastq
+     wt      wt_SRR1582651   data/wt_SRR1582651_1.fastq      data/wt_SRR1582651_2.fastq
+
+
+Using this samples.txt file, perform de novo transcriptome assembly of the reads with Trinity like so:
+
 
     %   ${TRINITY_HOME}/Trinity --seqType fq  --samples_file data/samples.txt \
           --CPU 2 --max_memory 2G --min_contig_length 150
@@ -287,7 +305,7 @@ Examine the formatting of the tab-delimited blast output file:
     TRINITY_DN18_c0_g1_i1  ALF_YEAST    88.14  59   7   0  2    178   268  326  6e-33   111
 
 
-Can you figure out which columns correspond to the Trinity transcript, it's matching database sequence, the percent identity, and the E-value for match significance?
+>Can you figure out which columns correspond to the Trinity transcript, it's matching database sequence, the percent identity, and the E-value for match significance?
 
 By running another script in the Trinity suite, we can compute the length representation of best matching SWISSPROT matches like so:
 
@@ -317,9 +335,9 @@ The count of full-length transcripts is going to be dependent on how good the as
 We'll explore some additional metrics that are useful in assessing the assembly quality below, but they require that we estimate expression values for our transcripts, so we'll tackle that first.
 
 
-## Transcript expression quantitation using RSEM
+## Transcript expression quantitation using Salmon
 
-To estimate transcript expression values, we'll use the salmon software.  We'll run salmon on each of the sample replicates as listed in our samples.txt file:
+To estimate transcript expression values, we'll use the [salmon](https://combine-lab.github.io/salmon/) software.  We'll run salmon on each of the sample replicates as listed in our samples.txt file:
 
     %  $TRINITY_HOME/util/align_and_estimate_abundance.pl --seqType fq  \
         --samples_file data/samples.txt  --transcripts trinity_out_dir/Trinity.fasta \
@@ -553,44 +571,10 @@ A plethora of tools are currently available for identifying differentially expre
 
 Having biological replicates for each of your samples is crucial for accurate detection of differentially expressed transcripts.  In our data set, we have three biological replicates for each of our conditions, and in general, having three or more replicates for each experimental condition is highly recommended.
 
-Create a samples.txt file containing the contents below (tab-delimited), indicating the name of the condition followed by the name of the biological replicate.   Verify the contents of the file using 'cat':
-
-
-**Use your favorite unix text editor (eg. emacs, vim, pico, or nano) to create the file 'samples.txt' containing the tab-delimited contents below**.  Then verify the contents like so: 
-
-    % cat samples.txt
-
-.
-
-    GSNO	GSNO_SRR1582648
-    GSNO	GSNO_SRR1582647 
-    GSNO	GSNO_SRR1582646
-    WT	wt_SRR1582651
-    WT	wt_SRR1582649
-    WT	wt_SRR1582650
-
-Here's a trick to verify that you really have tab characters as delimiters:
-
-    % cat -te samples.txt
-
-.
-
-    GSNO^IGSNO_SRR1582647$
-    GSNO^IGSNO_SRR1582646$
-    GSNO^IGSNO_SRR1582648$
-    WT^Iwt_SRR1582649$
-    WT^Iwt_SRR1582650$
-    WT^Iwt_SRR1582651$
-
-There, you should find '^I' at the position of a tab character, and you'll find '$' at the position of a return character.  This is invaluable for verifying contents of text files when the formatting has to be very precise.  If your view doesn't look exactly as above, then you'll need to re-edit your file and be sure to replace any space characters you see with single tab characters, then re-examine it using the 'cat -te' approach.
-
-
-The condition name (left column) can be named more or less arbitrarily but should reflect your experimental condition. Importantly, the replicate names (right column) need to match up exactly with the column headers of your RNA-Seq counts matrix.
-
 To detect differentially expressed transcripts, run the Bioconductor package DESeq2 using our counts matrix:
 
     %  $TRINITY_HOME/Analysis/DifferentialExpression/run_DE_analysis.pl \
-          --matrix Trinity_trans.counts.matrix \
+          --matrix Trinity.isoform.counts.matrix \
           --samples_file samples.txt \
           --method DESeq2 \
           --output DESeq2_trans
