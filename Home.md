@@ -649,9 +649,11 @@ Included among these files are:
 
 .
 
-    108 diffExpr.P1e-3_C2.matrix
+    (n) diffExpr.P1e-3_C2.matrix
 
-Note, the number of lines in this file includes the top line with column names, so there are actually 107 DE transcripts at this 4-fold and 1e-3 FDR threshold cutoff.
+where n ~ 100 to 110
+
+Note, the number of lines in this file includes the top line with column names, so there are actually (n-1) DE transcripts at this 4-fold and 1e-3 FDR threshold cutoff.
 
 Also included among these files is a heatmap 'diffExpr.P1e-3_C2.matrix.log2.centered.genes_vs_samples_heatmap.pdf' as shown below, with transcripts clustered along the vertical axis and samples clustered along the horizontal axis.
 
