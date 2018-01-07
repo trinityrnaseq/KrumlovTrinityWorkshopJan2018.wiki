@@ -575,7 +575,7 @@ To detect differentially expressed transcripts, run the Bioconductor package DES
 
     %  $TRINITY_HOME/Analysis/DifferentialExpression/run_DE_analysis.pl \
           --matrix Trinity.isoform.counts.matrix \
-          --samples_file samples.txt \
+          --samples_file data/samples.txt \
           --method DESeq2 \
           --output DESeq2_trans
 
