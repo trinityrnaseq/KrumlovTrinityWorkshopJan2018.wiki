@@ -443,7 +443,7 @@ Examine the first few lines of the counts matrix:
 
 You'll see that the above matrix has integer values representing the number of RNA-Seq paired-end fragments that are estimated to have been derived from that corresponding transcript in each of the samples.  Don't be surprised if you see some values that are not exact integers but rather fractional read counts. This happens if there are multiply-mapped reads (such as to common sequence regions of different isoforms), in which case the multiply-mapped reads are fractionally assigned to the corresponding transcripts according to their maximum likelihood.
 
-The counts matrix will be used by edgeR (or other tools in Bioconductor) for statistical analysis and identifying significantly differentially expressed transcripts.
+The counts matrix will be used by DESeq2 (or other tools in Bioconductor) for statistical analysis and identifying significantly differentially expressed transcripts.
 
 
 Now take a look at the first few lines of the normalized expression matrix:
@@ -591,7 +591,7 @@ Examine the contents of the DESeq2_trans/ directory.
     -rw-r--r--  1 bhaas  1594166068   15522 Jan  5 23:57 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results.MA_n_Volcano.pdf
     -rw-r--r--  1 bhaas  1594166068  115612 Jan  5 23:57 Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results
 
-The files '*.DE_results' contain the output from running EdgeR to identify differentially expressed transcripts in each of the pairwise sample comparisons.  Examine the format of one of the files, such as the results from comparing Sp_log to Sp_plat:
+The files '*.DE_results' contain the output from running DESeq2 to identify differentially expressed transcripts in each of the pairwise sample comparisons.  Examine the format of one of the files, such as the results from comparing Sp_log to Sp_plat:
 
     % head DESeq2_trans/Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results | column -t 
 
@@ -611,7 +611,7 @@ The files '*.DE_results' contain the output from running EdgeR to identify diffe
 
 These data include the log fold change (logFC), log counts per million (logCPM), P- value from an exact test, and false discovery rate (FDR).
 
-The EdgeR analysis above generated both MA and Volcano plots based on these data. Examine any of these like so:
+The DESeq2 analysis above generated both MA and Volcano plots based on these data. Examine any of these like so:
 
     %  xpdf DESeq2_trans/Trinity_trans.counts.matrix.GSNO_vs_WT.DESeq2.DE_results.MA_n_Volcano.pdf
 
