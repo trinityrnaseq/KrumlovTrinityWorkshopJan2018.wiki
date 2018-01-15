@@ -269,7 +269,7 @@ Then, you can launch IGV on these data like so:
 
 Select different transcripts for viewing.  Since we only aligned one of our sets of reads, you may not find coverage across entire sequences.  We would need to align all the reads for a more comprehensive view.  We'll skip that for now.
 
-<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/igv_trans_view.png" width=450 />
+<img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/krumlov_IGV_bowtie.png" width=450 />
 
 
 Take some time to familiarize yourself with IGV. Look at a few transcripts and consider the read support. View the reads as pairs to examine the paired-read linkages. (hint: cntrl-click, 'view as pairs').
