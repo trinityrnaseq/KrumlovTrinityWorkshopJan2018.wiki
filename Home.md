@@ -613,7 +613,7 @@ These data include the log fold change (logFC), log counts per million (logCPM),
 
 The DESeq2 analysis above generated both MA and Volcano plots based on these data. Examine any of these like so:
 
-    %  xpdf DESeq2_trans/Trinity.isoform.counts.matrix.GSNO_vs_WT.DESeq2.DE_results.MA_n_Volcano.pdf
+    %  xpdf DESeq2_trans/Trinity.isoform.counts.matrix.GSNO_vs_wt.DESeq2.DE_results.MA_n_Volcano.pdf
 
 <img src="https://raw.githubusercontent.com/wiki/trinityrnaseq/KrumlovTrinityWorkshopJan2018/images/volcano_plots.png" width=450 />
 
