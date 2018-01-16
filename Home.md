@@ -33,7 +33,7 @@ Below, we refer to '%' as the terminal command prompt, and we use environmental 
 
      %   echo $TRINITY_HOME
 
-Also, some commands can be fairly long to type in, an so they'll be more easily displayed in this document, we separate parts of the command with '\' characters and put the rest of the command on the following line.  Similarly in unix you can type '\[return]' and you can continue to type in the rest of the command on the new line in the terminal.
+Also, some commands can be fairly long to type in, an so they'll be more easily displayed in this document, we separate parts of the command with '\\' characters and put the rest of the command on the following line.  Similarly in unix you can type '\[return]' and you can continue to type in the rest of the command on the new line in the terminal.
 
 For viewing text files, we'll use the unix utilities 'head' (look at the top few lines), 'cat' (print the entire contents of the file), and 'less' (interactively page through the file), and for viewing PDF formatted files, we'll use the 'xpdf' viewer utility.
 
