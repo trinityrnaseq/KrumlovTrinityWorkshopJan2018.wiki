@@ -33,7 +33,7 @@ Below, we refer to '%' as the terminal command prompt, and we use environmental 
 
      %   echo $TRINITY_HOME
 
-Also, some commands can be fairly long to type in, an so they'll be more easily displayed in this document, we separate parts of the command with '\' characters and put the rest of the command on the following line.  Similarly in unix you can type '\[return]' and you can continue to type in the rest of the command on the new line in the terminal.
+Also, some commands can be fairly long to type in, an so they'll be more easily displayed in this document, we separate parts of the command with '\\' characters and put the rest of the command on the following line.  Similarly in unix you can type '\[return]' and you can continue to type in the rest of the command on the new line in the terminal.
 
 For viewing text files, we'll use the unix utilities 'head' (look at the top few lines), 'cat' (print the entire contents of the file), and 'less' (interactively page through the file), and for viewing PDF formatted files, we'll use the 'xpdf' viewer utility.
 
@@ -197,7 +197,7 @@ which should generate data like so.  Note your numbers may vary slightly, as the
 	Total assembled bases: 189969
 
 
-The total number of reconstructed transcripts should match up identically to what we counted earlier with our simple 'grep | wc' command.  The total number of 'genes' is also reported - and simply involves counting up the number of unique transcript identifier prefixes (without the _i isoform numbers).  When the 'gene' and 'transcript' identifiers differ, it's due to transcripts being reported as alternative isoforms for the same gene.  In our tiny example data set, we unfortunately do not reconstruct any alternative isoforms, and note that alternative splicing in this yeast species may be fairly rare. Tackling an insect or mammal transcriptome would be expected to yeild many alternative isoforms.
+The total number of reconstructed transcripts should match up identically to what we counted earlier with our simple 'grep | wc' command.  The total number of 'genes' is also reported - and simply involves counting up the number of unique transcript identifier prefixes (without the _i isoform numbers).  When the 'gene' and 'transcript' identifiers differ, it's due to transcripts being reported as alternative isoforms for the same gene.  In our tiny example data set, we reconstruct only a  small number of alternative isoforms, and note that alternative splicing in this yeast species may be fairly rare. Tackling an insect or mammal transcriptome would be expected to yield many alternative isoforms.
 
 You'll also see 'Contig N50' values reported.  You'll remmeber from the earlier lectures on genome assembly that the 'N50 statistic indicates that at least half of the assembled bases are in contigs of at least that contig length'.  We extend the N50 statistic to provide N40, N30, etc. statistics with similar meaning. As the N-value is decreased, the corresponding length will increase.  
 
@@ -249,7 +249,7 @@ Now, align the reads to the assembly:
           234 (1.74%) aligned >1 times
     37.62% overall alignment rate
 
-Generally, in a high quality assembly, you would expect to see at least ~70% and at least ~70% of the reads to exist as proper pairs. Our tiny read set used here in this workshop does not provide us with a high quality assembly, as only ~30% of aligned reads are mapped as proper pairs - which is usually the sign of a fractured assembly. In this case, deeper sequencing and assembly of more reads would be expected to lead to major improvements here.
+Generally, in a high quality assembly, you would expect to see at least ~70% aligned and at least ~70% of the reads to exist as proper pairs. Our tiny read set used here in this workshop does not provide us with a high quality assembly, as only ~30% of aligned reads are mapped as proper pairs - which is usually the sign of a fractured assembly. In this case, deeper sequencing and assembly of more reads would be expected to lead to major improvements here.
 
 
 
@@ -487,53 +487,55 @@ View the contents of the above output file:
 
 .
 
-    #E    min_expr   E-N50  num_transcripts
-    E1    28814.395  247    1
-    E3    28814.395  328    2
-    E4    18279.394  247    3
-    E5    18279.394  258    4
-    E6    17104.132  258    5
-    E7    16810.592  328    6
-    E8    13159.558  303    8
-    E9    12746.397  328    9
-    E10   12639.852  328    11
+    E       ExN50   num_transcripts
+    1       329     1
+    2       329     2
+    3       247     3
+    4       247     4
+    5       329     5
+    6       329     7
+    7       329     9
+    8       327     11
+    9       303     13
+    10      327     15
+    11      329     17
     ....
-    E35   3377.805   443    74
-    E36   3377.805   434    78
-    E37   3377.805   428    82
-    E38   3377.805   424    86
-    E39   3377.805   424    90
-    E40   3377.805   423    94
-    E41   3270.612   424    98
-    E42   3270.612   424    103
-    E43   2592.034   424    107
-    E44   2592.034   423    112
-    E45   2592.034   428    117
+    35      415     101
+    36      417     105
+    37      416     110
+    38      417     115
+    39      420     121
+    40      417     126
+    41      417     131
+    42      420     137
+    43      420     143
+    44      417     148
+    45      416     154
     ....
-    E69   1906.139   404    272
-    E70   1901.811   396    281
-    E71   1503.354   388    289
-    E72   1503.354   384    298
-    E73   1503.354   380    307
-    E74   1503.354   376    317
-    E75   1503.354   375    326
-    E76   1503.354   370    336
-    E77   1503.354   370    346
-    E78   1398.262   370    356
-    E79   1393.687   370    366
+    69      330     326
+    70      329     334
+    71      329     343
+    72      328     352
+    73      325     361
+    74      328     371
+    75      325     380
+    76      320     389
+    77      320     399
+    78      320     409
+    79      320     419
     ....
-    E89   948.242    329    483
-    E90   948.242    328    497
-    E91   948.242    320    511
-    E92   948.242    315    525
-    E93   948.242    313    540
-    E94   948.242    313    555
-    E95   948.242    309    571
-    E96   883.830    308    588
-    E97   806.939    305    607
-    E98   806.939    302    627
-    E99   608.064    297    650
-    E100  0.021      285    689
+    89      303     530
+    90      305     542
+    91      303     555
+    92      302     569
+    93      303     582
+    94      303     597
+    95      292     612
+    96      296     628
+    97      302     644
+    98      302     662
+    99      302     685
+    100     302     686
 
 
 The above table indicates the contig N50 value based on the entire transcriptome assembly (E100), which is a small value (285).  By restricting the N50 computation to the set of transcripts representing the top most 65% of expression data, we obtain an N50 value of 420.
@@ -981,10 +983,10 @@ At this point, the Trinotate database should be fully populated and ready to be 
 
 TrinotateWeb is web-based software and runs locally on the same hardware we've been running all our computes (as opposed to your typical websites that you visit regularly, such as facebook).  Launch the mini webserver that drives the TrinotateWeb software like so:
 
-    % $TRINOTATE_HOME/run_TrinotateWebserver.pl 3000
+    % $TRINOTATE_HOME/run_TrinotateWebserver.pl 8686
 
 
-Now, visit the following URL in Google Chrome: <http://localhost:3000/cgi-bin/index.cgi>
+Now, visit the following URL in Google Chrome: <http://localhost:8686/cgi-bin/index.cgi>
 
 You should see a web form like so:
 
