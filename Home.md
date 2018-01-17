@@ -538,7 +538,7 @@ View the contents of the above output file:
     100     302     686
 
 
-The above table indicates the contig N50 value based on the entire transcriptome assembly (E100), which is a small value (285).  By restricting the N50 computation to the set of transcripts representing the top most 65% of expression data, we obtain an N50 value of 420.
+The above table indicates the contig N50 value based on the entire transcriptome assembly (E100), which is a small value (302).  By restricting the N50 computation to the set of transcripts representing the top most 43% of expression data, we obtain an N50 value of 420.  (Note, good and sufficiently deep data generally peak at around E90; see below)
 
 
 Try plotting the ExN50 statistics:
